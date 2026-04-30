@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-
-const BASE_URL = "http://localhost:3000/articulos";
+import { supabase } from "../../config/supabase";
 
 /* ── Shared micro-styles ── */
 const card = {
@@ -68,10 +67,13 @@ const Articulos = () => {
 
   async function consumirApi() {
     try {
-      const peticion = await fetch(BASE_URL, { method: "GET" });
-      const datos = await peticion.json();
-      if (Array.isArray(datos.result))    setArticulos(datos.result);
-      else if (Array.isArray(datos.articulos)) setArticulos(datos.articulos);
+      const { data, error } = await supabase
+        .from('articulos')
+        .select('*')
+        .order('id', { ascending: false });
+        
+      if (error) throw error;
+      setArticulos(data || []);
     } catch (error) {
       console.error("Error al cargar artículos:", error);
     }
@@ -97,14 +99,13 @@ const Articulos = () => {
   const handleGuardar = async (id) => {
     setGuardando(true);
     try {
-      const response = await fetch(`${BASE_URL}/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formEdit),
-      });
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.error || "No se pudo actualizar el artículo");
+      const { error } = await supabase
+        .from('articulos')
+        .update(formEdit)
+        .eq('id', id);
+
+      if (error) {
+        throw new Error(error.message || "No se pudo actualizar el artículo");
       }
       setArticulos((prev) => prev.map((a) => a.id === id ? { ...a, ...formEdit } : a));
       setArticuloEditando(null);
@@ -120,9 +121,12 @@ const Articulos = () => {
   const eliminarArticulo = async (id) => {
     if (!window.confirm("¿Quieres eliminar este artículo?")) return;
     try {
-      const response = await fetch(`${BASE_URL}/${id}`, { method: "DELETE" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "No se pudo eliminar el artículo");
+      const { error } = await supabase
+        .from('articulos')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw new Error(error.message || "No se pudo eliminar el artículo");
       setArticulos((prev) => prev.filter((a) => a.id !== id));
     } catch (error) {
       alert(error.message || "Ocurrió un error al eliminar el artículo");

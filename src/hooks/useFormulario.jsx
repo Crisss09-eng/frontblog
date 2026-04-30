@@ -1,5 +1,5 @@
 import { useState } from "react";
-
+import { supabase } from "../config/supabase";
 const useFormulario = (objetoDatos = {}) => {
 
     const [formulario, setFormulario] = useState(objetoDatos);
@@ -22,21 +22,25 @@ const useFormulario = (objetoDatos = {}) => {
   let datos = serializarDatos(e.target);
 
   try {
-    const response = await fetch("http://localhost:3000/articulos", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(datos),
-    });
+    // Si no hay fecha, poner la de hoy
+    if (!datos.fecha) {
+      datos.fecha = new Date().toISOString().split('T')[0];
+    }
+    
+    const { data, error } = await supabase
+      .from('articulos')
+      .insert([datos])
+      .select();
 
-    const resultado = await response.json();
-    console.log("articulo guardado", resultado);
+    if (error) throw error;
+
+    console.log("articulo guardado", data);
 
     setFormulario({});
     e.target.reset();
   } catch (error) {
     console.error("error al enviar", error);
+    alert("Error al guardar el artículo: " + error.message);
   }
 };
 
